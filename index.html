@@ -123,7 +123,7 @@
             <span class="bg-emerald-800 text-white text-[10px] font-black px-1.5 py-0.5 rounded">STEP 1</span>
             <h2 class="text-xs sm:text-sm font-extrabold text-slate-800">シューター / ディフェンス</h2>
           </div>
-          <span class="text-[10px] text-slate-400 font-bold">名前入力 or 候補タップ</span>
+          <span class="text-[10px] text-slate-400 font-bold"></span>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -134,7 +134,7 @@
               <span id="selectedShooterBadge" class="text-[11px] font-black text-white bg-emerald-700 px-2 py-0.5 rounded-full">未選択</span>
             </div>
             <div class="relative">
-              <input type="text" id="shooterSearchInput" oninput="filterPlayerSuggestions('shooter')" onfocus="filterPlayerSuggestions('shooter')" placeholder="名前を入力（例: すず, 26, あめ...）" autocomplete="off" class="w-full text-xs font-bold bg-white border border-emerald-300 rounded-lg pl-2.5 pr-7 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <input type="text" id="shooterSearchInput" oninput="filterPlayerSuggestions('shooter')" onfocus="filterPlayerSuggestions('shooter')" placeholder="AT" autocomplete="off" class="w-full text-xs font-bold bg-white border border-emerald-300 rounded-lg pl-2.5 pr-7 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
               <button onclick="clearPlayerSelection('shooter')" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold px-1">✕</button>
             </div>
             <div id="shooterSuggestions" class="flex flex-wrap gap-1 mt-1.5 max-h-24 overflow-y-auto">
@@ -149,7 +149,7 @@
               <span id="selectedDefenderBadge" class="text-[11px] font-black text-sky-800 bg-sky-100 border border-sky-200 px-2 py-0.5 rounded-full">なし</span>
             </div>
             <div class="relative">
-              <input type="text" id="defenderSearchInput" oninput="filterPlayerSuggestions('defender')" onfocus="filterPlayerSuggestions('defender')" placeholder="DF名を入力（なし / ゲストさん可）" autocomplete="off" class="w-full text-xs font-bold bg-white border border-sky-300 rounded-lg pl-2.5 pr-7 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <input type="text" id="defenderSearchInput" oninput="filterPlayerSuggestions('defender')" onfocus="filterPlayerSuggestions('defender')" placeholder="DF（なし / ゲストさん可）" autocomplete="off" class="w-full text-xs font-bold bg-white border border-sky-300 rounded-lg pl-2.5 pr-7 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
               <button onclick="clearPlayerSelection('defender')" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold px-1">✕</button>
             </div>
             <div id="defenderSuggestions" class="flex flex-wrap gap-1 mt-1.5 max-h-24 overflow-y-auto">
@@ -172,7 +172,7 @@
             <span id="selectedPosText" class="text-xs font-black text-emerald-700">-</span>
           </div>
           <div class="text-[9px] text-center font-bold text-slate-500 bg-slate-100 rounded-t-lg py-0.5 border-x border-t border-slate-200">
-            ▲ ゴール側9,8,7 / 11m扇側3,2,1
+          
           </div>
           <div class="relative rounded-b-xl border border-slate-200 overflow-hidden bg-emerald-50/40">
             <!-- 11m Fan & Crease Subtle Background SVG (Shooter View: Goal/Crease Top, 11m Arc Bottom) -->
@@ -208,7 +208,7 @@
             <span id="selectedCourseText" class="text-xs font-black text-emerald-700">-</span>
           </div>
           <div class="text-[9px] text-center font-bold text-orange-600 bg-orange-50 rounded-t-lg py-0.5 border-x-2 border-t-2 border-orange-400">
-            ゴール枠（左上1〜右下9）
+        
           </div>
           <div id="courseGrid" class="grid grid-cols-3 gap-1 bg-slate-50 p-1.5 rounded-b-xl border-x-2 border-b-2 border-orange-400">
             <!-- 1,2,3 / 4,5,6 / 7,8,9 -->
@@ -222,7 +222,7 @@
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-1.5">
             <span class="bg-emerald-800 text-white text-[10px] font-black px-1.5 py-0.5 rounded">STEP 4</span>
-            <h2 class="text-xs sm:text-sm font-extrabold text-slate-800">結果タップで即記録</h2>
+            <h2 class="text-xs sm:text-sm font-extrabold text-slate-800">結果</h2>
           </div>
           <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 cursor-pointer select-none">
             <input type="checkbox" id="keepShooterToggle" class="rounded text-emerald-700 focus:ring-emerald-600">
@@ -233,27 +233,27 @@
         <div class="grid grid-cols-3 gap-2">
           <button onclick="recordShot('得点')" class="btn-press py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm sm:text-base shadow-sm flex flex-col items-center justify-center transition">
             <span>得点</span>
-            <span class="text-[9px] font-normal text-emerald-100">GOAL</span>
+            <span class="text-[9px] font-normal text-emerald-100"></span>
           </button>
           <button onclick="recordShot('セーブ')" class="btn-press py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm sm:text-base shadow-sm flex flex-col items-center justify-center transition">
             <span>セーブ</span>
-            <span class="text-[9px] font-normal text-blue-100">SAVE</span>
+            <span class="text-[9px] font-normal text-blue-100"></span>
           </button>
           <button onclick="recordShot('枠外')" class="btn-press py-3.5 rounded-xl bg-slate-600 hover:bg-slate-700 text-white font-black text-sm sm:text-base shadow-sm flex flex-col items-center justify-center transition">
             <span>枠外</span>
-            <span class="text-[9px] font-normal text-slate-200">WIDE</span>
+            <span class="text-[9px] font-normal text-slate-200"></span>
           </button>
           <button onclick="recordShot('バー')" class="btn-press py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-sm shadow-sm flex flex-col items-center justify-center transition">
             <span>バー</span>
-            <span class="text-[9px] font-normal text-amber-100">POST/BAR</span>
+            <span class="text-[9px] font-normal text-amber-100"></span>
           </button>
           <button onclick="recordShot('ボールダウン')" class="btn-press py-3.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black text-xs sm:text-sm shadow-sm flex flex-col items-center justify-center transition">
             <span>ボールダウン</span>
-            <span class="text-[9px] font-normal text-purple-100">BALL DOWN</span>
+            <span class="text-[9px] font-normal text-purple-100"></span>
           </button>
           <button onclick="recordShot('時間切れ')" class="btn-press py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm shadow-sm flex flex-col items-center justify-center transition">
             <span>時間切れ</span>
-            <span class="text-[9px] font-normal text-rose-100">TIME OVER</span>
+            <span class="text-[9px] font-normal text-rose-100"></span>
           </button>
         </div>
       </div>
@@ -348,7 +348,7 @@
           <!-- Course 3x3 (Orange Goal Frame) -->
           <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200">
             <div class="flex items-center justify-between mb-2">
-              <h3 class="text-xs font-extrabold text-slate-800">シュートコース別（左上1〜右下9）</h3>
+              <h3 class="text-xs font-extrabold text-slate-800">シュートコース別</h3>
               <span class="text-[10px] font-bold text-slate-400">得点/打数 (決定率)</span>
             </div>
             <div id="heatmapCourse" class="grid grid-cols-3 gap-1.5 p-2 rounded-xl border-2 border-orange-400 bg-orange-50/20">
@@ -359,7 +359,7 @@
           <!-- Position 3x3 (11m Fan SVG Background: Goal Top, 11m Arc Bottom) -->
           <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200">
             <div class="flex items-center justify-between mb-2">
-              <h3 class="text-xs font-extrabold text-slate-800">シュート位置別（左上9〜右下1）</h3>
+              <h3 class="text-xs font-extrabold text-slate-800">シュート位置別</h3>
               <span class="text-[10px] font-bold text-slate-400">得点/打数 (決定率)</span>
             </div>
             <div class="relative rounded-xl border border-slate-200 overflow-hidden bg-emerald-50/30 p-2">
@@ -382,7 +382,7 @@
       <div id="analytics-goalie" class="hidden space-y-3">
         <div class="bg-blue-50 border border-blue-200 rounded-xl p-2.5 text-[11px] text-blue-900 font-medium space-y-0.5">
           <div>※ セーブ率計算式：<strong>セーブ ÷ (得点 + セーブ + バー)</strong></div>
-          <div>※ ゴーリー視点のため、シュート位置は<strong>左上1〜右下9（奥1,2,3が11m扇側・手前7,8,9がゴール側）</strong>で表示しています（ゲストさんは集計対象外）。</div>
+          <div>※ シュート位置は<strong>反転（奥1,2,3が11m扇側・手前7,8,9がゴール側）</strong>して表示（ゲストさんは集計対象外）。</div>
         </div>
         <div id="goalieCardsContainer" class="space-y-3">
           <!-- Populated dynamically -->
@@ -434,7 +434,7 @@
         <!-- Defender Position Heatmap (Goal Top, 11m Arc Bottom) -->
         <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200">
           <div class="flex items-center justify-between mb-2">
-            <h3 class="text-xs font-extrabold text-slate-800">ディフェンス時 被シュート位置（左上9〜右下1）</h3>
+            <h3 class="text-xs font-extrabold text-slate-800">ディフェンス時 被シュート位置</h3>
             <span class="text-[10px] font-bold text-slate-400">被得点/被打数 (被決定率)</span>
           </div>
           <div class="relative rounded-xl border border-slate-200 overflow-hidden bg-emerald-50/30 p-2">
@@ -569,18 +569,42 @@
             </ol>
             <div class="relative mt-2">
               <button onclick="copyGasCode()" class="absolute top-2 right-2 bg-slate-800 text-white text-[10px] font-bold px-2 py-1 rounded">コードをコピー</button>
-              <textarea id="gasCodeBox" readonly rows="10" class="w-full font-mono text-[10px] bg-slate-900 text-emerald-300 p-2.5 rounded-lg focus:outline-none">function doPost(e) {
+              <textarea id="gasCodeBox" readonly rows="12" class="w-full font-mono text-[10px] bg-slate-900 text-emerald-300 p-2.5 rounded-lg focus:outline-none">function doGet(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('記録データ') || SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var values = sheet.getDataRange().getValues();
+  var list = [];
+  for (var i = 1; i < values.length; i++) {
+    var r = values[i];
+    if (!r[0]) continue;
+    list.push({
+      id: String(r[0]), date: String(r[1]), menu: String(r[2]), grade: String(r[3]),
+      player: String(r[4]), defenderGrade: String(r[5] || ''), defender: String(r[6] || 'なし'),
+      position: r[7] === '' ? '' : Number(r[7]), course: r[8] === '' ? '' : Number(r[8]),
+      result: String(r[9]), goalie: String(r[10]), timestamp: String(r[11] || ''), synced: true
+    });
+  }
+  return ContentService.createTextOutput(JSON.stringify(list)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('記録データ') || SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
   if (sheet.getLastRow() === 0) {
-    sheet.appendRow(['ID', '日付', 'メニュー', '学年', 'シューター', 'ディフェンス', 'シュート位置', 'シュートコース', '結果', 'ゴーリー', '記録時刻']);
+    sheet.appendRow(['ID', '日付', 'メニュー', '学年', 'シューター', 'DF学年', 'ディフェンス', 'シュート位置', 'シュートコース', '結果', 'ゴーリー', '記録時刻']);
   }
   var data = JSON.parse(e.postData.contents);
   var rows = Array.isArray(data) ? data : [data];
+  var existingIds = {};
+  if (sheet.getLastRow() > 1) {
+    sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues().forEach(function(r) { existingIds[String(r[0])] = true; });
+  }
   rows.forEach(function(item) {
-    sheet.appendRow([
-      item.id, item.date, item.menu, item.grade, item.player, item.defender || 'なし',
-      item.position, item.course, item.result, item.goalie, item.timestamp
-    ]);
+    if (!existingIds[String(item.id)]) {
+      sheet.appendRow([
+        item.id, item.date, item.menu, item.grade, item.player, item.defenderGrade || '',
+        item.defender || 'なし', item.position, item.course, item.result, item.goalie, item.timestamp
+      ]);
+      existingIds[String(item.id)] = true;
+    }
   });
   return ContentService.createTextOutput(JSON.stringify({status: 'ok', count: rows.length})).setMimeType(ContentService.MimeType.JSON);
 }</textarea>
@@ -597,13 +621,17 @@
     // ==========================================
     // 1. ROSTER & CONSTANTS
     // ==========================================
+    // ▼ここにApps ScriptのウェブアプリURLを貼ってGitHubにアップすると、部員全員のスマホで初期設定不要になります
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbz_KdmsmSBJ3VWoawfHJCS0akdHz44T1ImZ_G66vYPibp2xwmWjdlcKxi07AzvrjIaVKA/exec';
+
+    // Field players only (excludes goalies: たまき, みやび, あめはる, そね)
     const ROSTER = [
       // 24 (3年生)
-      ...['すずは', 'にし', 'ちはる', 'ゆう', 'みや', 'たまき'].map(name => ({ grade: '24', name })),
+      ...['すずは', 'にし', 'ちはる', 'ゆう', 'みや'].map(name => ({ grade: '24', name })),
       // 25 (2年生)
-      ...['こゆき', 'さやか', 'たけい', 'うか', 'れみ', 'ももこ', 'はな', 'ゆい', 'おぎ', 'りさ', 'みやび'].map(name => ({ grade: '25', name })),
+      ...['こゆき', 'さやか', 'たけい', 'うか', 'れみ', 'ももこ', 'はな', 'ゆい', 'おぎ', 'りさ'].map(name => ({ grade: '25', name })),
       // 26 (1年生)
-      ...['ゆりな', 'さき', 'わかな', 'るか', 'あめはる', 'もか', 'ゆうな', 'さやこ', 'ひかる', 'さらい', 'おおち', 'たまは', 'かの', 'ちよ', 'ほのか', 'みやこ', 'さや', 'みお', 'そね', 'ありは'].map(name => ({ grade: '26', name }))
+      ...['ゆりな', 'さき', 'わかな', 'るか', 'もか', 'ゆうな', 'さやこ', 'ひかる', 'さらい', 'おおち', 'たまは', 'かの', 'ちよ', 'ほのか', 'みやこ', 'さや', 'みお', 'ありは'].map(name => ({ grade: '26', name }))
     ];
 
     // Goalies for input (includes ゲストさん) vs Goalies for analytics (excludes ゲストさん)
@@ -665,6 +693,14 @@
       populateAnalyticsDefenderSelect();
       updateRecentLogs();
       updateSyncStatusUI();
+
+      // Auto-fetch latest shared data from spreadsheet on load & every 15 seconds
+      if (gasUrl) {
+        fetchSharedShotsFromGas(true);
+        setInterval(() => {
+          if (gasUrl) fetchSharedShotsFromGas(true);
+        }, 15000);
+      }
     };
 
     function loadFromStorage() {
@@ -678,7 +714,7 @@
             menus = parsedMenus;
           }
         }
-        gasUrl = localStorage.getItem(GAS_URL_KEY) || '';
+        gasUrl = localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL || '';
         document.getElementById('gasUrlInput').value = gasUrl;
       } catch (e) {
         console.error('Storage load error:', e);
@@ -1380,7 +1416,92 @@
       gasUrl = document.getElementById('gasUrlInput').value.trim();
       localStorage.setItem(GAS_URL_KEY, gasUrl);
       updateSyncStatusUI();
-      showToast(gasUrl ? 'スプレッドシートURLを保存しました' : '連携URLを解除しました', 'bg-emerald-900');
+      if (gasUrl) {
+        fetchSharedShotsFromGas(false);
+      } else {
+        showToast('連携URLを解除しました', 'bg-slate-800');
+      }
+    }
+
+    function updateSyncStatusUI() {
+      const unsynced = shots.filter(s => !s.synced).length;
+      const badge = document.getElementById('syncStatusBadge');
+      const dot = document.getElementById('unsyncedDot');
+      const label = document.getElementById('unsyncedCountLabel');
+
+      label.textContent = `未送信: ${unsynced}件`;
+      if (gasUrl) {
+        badge.textContent = unsynced > 0 ? `全員共有ON (送信待ち ${unsynced}件)` : `全員共有ON ・ 最新同期済 (${shots.length}件)`;
+        dot.classList.toggle('hidden', unsynced === 0);
+      } else {
+        badge.textContent = 'ローカル保存モード（CSV出力可）';
+        dot.classList.add('hidden');
+      }
+    }
+
+    async function sendSingleShotToGas(shot) {
+      if (!gasUrl) return;
+      try {
+        await fetch(gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(shot)
+        });
+        shot.synced = true;
+        saveToStorage();
+      } catch (err) {
+        console.warn('Offline or sync failed, kept in queue:', err);
+      }
+    }
+
+    async function fetchSharedShotsFromGas(silent = false) {
+      if (!gasUrl) return;
+      try {
+        // First push any unsynced local shots
+        const pending = shots.filter(s => !s.synced);
+        if (pending.length > 0) {
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify(pending.slice().reverse())
+          });
+          shots.forEach(s => { s.synced = true; });
+        }
+
+        // Fetch all shared shots from spreadsheet
+        const res = await fetch(gasUrl);
+        if (!res.ok) return;
+        const remoteShots = await res.json();
+        if (Array.isArray(remoteShots)) {
+          // Merge remote shots with any local shots not yet reflected
+          const map = new Map();
+          remoteShots.forEach(s => map.set(String(s.id), { ...s, synced: true }));
+          shots.forEach(s => {
+            if (!map.has(String(s.id))) map.set(String(s.id), s);
+          });
+          shots = Array.from(map.values()).reverse();
+          saveToStorage();
+          updateRecentLogs();
+          if (currentAnalyticsSub && !document.getElementById('view-analytics').classList.contains('hidden')) {
+            renderAnalytics();
+          }
+          if (!silent) {
+            showToast(`最新データを同期しました（全${shots.length}本）`, 'bg-emerald-900');
+          }
+        }
+      } catch (e) {
+        console.warn('Shared fetch skipped:', e);
+      }
+    }
+
+    async function syncPendingShots() {
+      if (!gasUrl) {
+        showToast('先にGoogle Apps ScriptのURLを保存してください', 'bg-amber-600');
+        return;
+      }
+      await fetchSharedShotsFromGas(false);
     }
 
     function updateSyncStatusUI() {
@@ -1562,6 +1683,7 @@
       });
       if (tab === 'analytics') {
         renderAnalytics();
+        if (gasUrl) fetchSharedShotsFromGas(true);
       }
     }
 
