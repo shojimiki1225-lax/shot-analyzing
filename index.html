@@ -37,24 +37,18 @@
     .animate-pop {
       animation: popSuccess 0.2s ease-out;
     }
-/* スマホ画面での日付・メニュー枠の重なり完全解消 */
-@media (max-width: 600px) {
-  input[type="date"], select, input[type="text"] {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    font-size: 14px !important;
-    padding-left: 8px !important;
-    padding-right: 8px !important;
-  }
-  /* 日付とメニューを囲む親要素をスマホ幅では縦並び（または均等2分割）に強制 */
-  .date-menu-row, .form-row, [style*="display: flex"], [style*="display:flex"], .flex {
-    flex-wrap: wrap !important;
-  }
-  .date-menu-row > *, .form-row > * {
-    flex: 1 1 100% !important;
-    width: 100% !important;
-  }
+/* スマホ（特にiPhone Safari）での日付・メニュー枠の重なり完全解消 */
+input[type="date"], select {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+/* 日付とメニューが並んでいるグリッドやフレックスの子要素がはみ出すのを防ぐ */
+.grid > div, .flex > div {
+  min-width: 0;
 }
 </style>
 </head>
