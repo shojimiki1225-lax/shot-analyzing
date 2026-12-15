@@ -294,23 +294,23 @@ input[type="date"], select {
     <!-- ========================================== -->
     <section id="view-analytics" class="hidden space-y-3">
 
-      <!-- Filter Bar -->
-      <div class="bg-white rounded-2xl p-2.5 shadow-sm border border-slate-200 flex flex-wrap gap-2 items-center justify-between">
-        <div class="flex items-center gap-1.5 flex-1 min-w-[200px]">
-          <select id="filterDate" onchange="renderAnalytics()" class="text-xs font-bold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none">
+<!-- Filter Bar -->
+      <div class="bg-white rounded-2xl p-2.5 shadow-sm border border-slate-200 space-y-2">
+        <div class="grid grid-cols-2 gap-2 w-full">
+          <select id="filterDate" onchange="renderAnalytics()" class="w-full min-w-0 text-xs font-bold bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-emerald-600">
             <option value="ALL">全日程</option>
           </select>
-          <select id="filterMenu" onchange="renderAnalytics()" class="text-xs font-bold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none">
+          <select id="filterMenu" onchange="renderAnalytics()" class="w-full min-w-0 text-xs font-bold bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-emerald-600">
             <option value="ALL">全メニュー</option>
           </select>
         </div>
 
         <!-- Sub-view Switcher -->
-        <div class="flex bg-slate-100 p-1 rounded-xl text-[11px] sm:text-xs font-bold overflow-x-auto no-scrollbar">
-          <button onclick="switchAnalyticsSub('individual')" id="sub-individual" class="px-2 py-1 rounded-lg bg-white text-emerald-900 shadow-sm whitespace-nowrap">シューター</button>
-          <button onclick="switchAnalyticsSub('goalie')" id="sub-goalie" class="px-2 py-1 rounded-lg text-slate-500 whitespace-nowrap">ゴーリー</button>
-          <button onclick="switchAnalyticsSub('defender')" id="sub-defender" class="px-2 py-1 rounded-lg text-slate-500 whitespace-nowrap">ディフェンス</button>
-          <button onclick="switchAnalyticsSub('leaderboard')" id="sub-leaderboard" class="px-2 py-1 rounded-lg text-slate-500 whitespace-nowrap">全体一覧</button>
+        <div class="grid grid-cols-4 bg-slate-100 p-1 rounded-xl text-[11px] sm:text-xs font-bold">
+          <button onclick="switchAnalyticsSub('individual')" id="sub-individual" class="px-1.5 py-1.5 rounded-lg bg-white text-emerald-900 shadow-sm whitespace-nowrap text-center">シューター</button>
+          <button onclick="switchAnalyticsSub('goalie')" id="sub-goalie" class="px-1.5 py-1.5 rounded-lg text-slate-500 whitespace-nowrap text-center">ゴーリー</button>
+          <button onclick="switchAnalyticsSub('defender')" id="sub-defender" class="px-1.5 py-1.5 rounded-lg text-slate-500 whitespace-nowrap text-center">ディフェンス</button>
+          <button onclick="switchAnalyticsSub('leaderboard')" id="sub-leaderboard" class="px-1.5 py-1.5 rounded-lg text-slate-500 whitespace-nowrap text-center">全体一覧</button>
         </div>
       </div>
 
@@ -466,15 +466,20 @@ input[type="date"], select {
       </div>
 
       <!-- SUB-VIEW D: TEAM LEADERBOARD -->
-      <div id="analytics-leaderboard" class="hidden space-y-2">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="p-2.5 border-b border-slate-100 flex items-center justify-between">
-            <div class="flex gap-1 text-[11px] font-bold" id="lbGradeFilter">
-              <button onclick="setLbGrade('ALL')" data-lbgrade="ALL" class="lb-grade-btn px-2 py-1 rounded bg-emerald-800 text-white">全員</button>
-              <button onclick="setLbGrade('24')" data-lbgrade="24" class="lb-grade-btn px-2 py-1 rounded bg-slate-100 text-slate-600">24</button>
-              <button onclick="setLbGrade('25')" data-lbgrade="25" class="lb-grade-btn px-2 py-1 rounded bg-slate-100 text-slate-600">25</button>
-              <button onclick="setLbGrade('26')" data-lbgrade="26" class="lb-grade-btn px-2 py-1 rounded bg-slate-100 text-slate-600">26</button>
+ <div class="p-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1 text-[11px] font-bold shrink-0" id="lbGradeFilter">
+              <button onclick="setLbGrade('ALL')" data-lbgrade="ALL" class="lb-grade-btn px-2.5 py-1 rounded bg-emerald-800 text-white">全員</button>
+              <button onclick="setLbGrade('24')" data-lbgrade="24" class="lb-grade-btn px-2.5 py-1 rounded bg-slate-100 text-slate-600">24</button>
+              <button onclick="setLbGrade('25')" data-lbgrade="25" class="lb-grade-btn px-2.5 py-1 rounded bg-slate-100 text-slate-600">25</button>
+              <button onclick="setLbGrade('26')" data-lbgrade="26" class="lb-grade-btn px-2.5 py-1 rounded bg-slate-100 text-slate-600">26</button>
             </div>
+            <select id="lbSortBy" onchange="renderAnalytics()" class="text-xs font-bold bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 ml-auto">
+              <option value="shots">並び替え：試行数順</option>
+              <option value="goals">並び替え：得点数順</option>
+              <option value="rate">並び替え：シュート率順</option>
+              <option value="grade">並び替え：学年・名簿順</option>
+            </select>
+          </div>
             <select id="lbSortBy" onchange="renderAnalytics()" class="text-[11px] font-bold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
               <option value="shots">試行数順</option>
               <option value="goals">得点数順</option>
@@ -999,32 +1004,55 @@ function doPost(e) {
       renderPositionAndCourseGrids();
       updateRecentLogs();
     }
+const DELETED_IDS_KEY = 'hokudai_lax_deleted_ids_v1';
+
+    function getDeletedIds() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem(DELETED_IDS_KEY) || '[]').map(String));
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function markIdAsDeleted(id) {
+      const deleted = getDeletedIds();
+      deleted.add(String(id));
+      localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(Array.from(deleted)));
+    }
 
     function undoLastShot() {
       if (shots.length === 0) return;
       const removed = shots.shift();
+      markIdAsDeleted(removed.id);
       saveToStorage();
       updateRecentLogs();
       showToast(`取消: ${removed.grade} ${removed.player} (${removed.result}) を削除しました`, 'bg-slate-800');
+      sendDeleteToGas(removed.id);
     }
 
     function deleteShotById(id) {
-      shots = shots.filter(s => s.id !== id);
+      markIdAsDeleted(id);
+      shots = shots.filter(s => String(s.id) !== String(id));
       saveToStorage();
       updateRecentLogs();
-      showToast('1件の記録を削除しました', 'bg-slate-800');
-    
-      // スプレッドシート側にも削除命令を送る
-      const targetUrl = localStorage.getItem('gas_url') || DEFAULT_GAS_URL;
-      if (targetUrl) {
-        fetch(targetUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'delete', id: id })
-        }).catch(err => console.error('GAS delete error:', err));
+      if (!document.getElementById('view-analytics').classList.contains('hidden')) {
+        renderAnalytics();
       }
+      showToast('1件の記録を削除しました', 'bg-slate-800');
+      sendDeleteToGas(id);
     }
+
+    function sendDeleteToGas(id) {
+      const targetUrl = gasUrl || localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL;
+      if (!targetUrl) return;
+      fetch(targetUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ action: 'delete', id: String(id) })
+      }).catch(err => console.error('GAS delete error:', err));
+    }
+
 
     function updateRecentLogs() {
       const list = document.getElementById('recentLogsList');
@@ -1106,12 +1134,30 @@ function doPost(e) {
       select.innerHTML = list.map(p => `<option value="${p.grade}__${p.name}">${p.grade} ${p.name}</option>`).join('');
     }
 
+function formatDateLabel(dateStr, count) {
+      if (!dateStr) return `日付なし (${count}本)`;
+      const parts = String(dateStr).split('-');
+      if (parts.length === 3) {
+        const y = Number(parts[0]);
+        const m = Number(parts[1]);
+        const d = Number(parts[2]);
+        const dt = new Date(y, m - 1, d);
+        const days = ['日', '月', '火', '水', '木', '金', '土'];
+        const dayName = !isNaN(dt.getTime()) ? `(${days[dt.getDay()]})` : '';
+        return `${y}/${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')} ${dayName} [${count}本]`;
+      }
+      return `${dateStr} [${count}本]`;
+    }
+
     function updateFilterDropdowns() {
       const dateSelect = document.getElementById('filterDate');
       const currentVal = dateSelect.value;
       const uniqueDates = [...new Set(shots.map(s => s.date).filter(Boolean))].sort().reverse();
-      dateSelect.innerHTML = `<option value="ALL">全日程 (${shots.length}本)</option>` +
-        uniqueDates.map(d => `<option value="${d}">${d}</option>`).join('');
+      dateSelect.innerHTML = `<option value="ALL">📅 全日程 (計${shots.length}本)</option>` +
+        uniqueDates.map(d => {
+          const cnt = shots.filter(s => s.date === d).length;
+          return `<option value="${d}">${formatDateLabel(d, cnt)}</option>`;
+        }).join('');
       if (uniqueDates.includes(currentVal)) dateSelect.value = currentVal;
       renderMenuDropdowns();
     }
@@ -1433,7 +1479,7 @@ function doPost(e) {
       `).join('');
     }
 
-    // ==========================================
+// ==========================================
     // 7. SPREADSHEET SYNC & CSV EXPORT
     // ==========================================
     function saveGasUrl() {
@@ -1482,8 +1528,10 @@ function doPost(e) {
     async function fetchSharedShotsFromGas(silent = false) {
       if (!gasUrl) return;
       try {
-        // First push any unsynced local shots
-        const pending = shots.filter(s => !s.synced);
+        const deletedIds = getDeletedIds();
+
+        // 1. まだスプシへ送信できていないローカル記録（削除済みを除く）だけを送信
+        const pending = shots.filter(s => !s.synced && !deletedIds.has(String(s.id)));
         if (pending.length > 0) {
           await fetch(gasUrl, {
             method: 'POST',
@@ -1491,24 +1539,35 @@ function doPost(e) {
             headers: { 'Content-Type': 'text/plain' },
             body: JSON.stringify(pending.slice().reverse())
           });
-          shots.forEach(s => { s.synced = true; });
+          pending.forEach(s => { s.synced = true; });
         }
 
-        // Fetch all shared shots from spreadsheet
+        // 2. スプシ側の最新一覧を取得して反映（スプシで消された行はローカルからも消す）
         const res = await fetch(gasUrl);
         if (!res.ok) return;
         const remoteShots = await res.json();
         if (Array.isArray(remoteShots)) {
-          // Merge remote shots with any local shots not yet reflected
           const map = new Map();
-          remoteShots.forEach(s => map.set(String(s.id), { ...s, synced: true }));
-          shots.forEach(s => {
-            if (!map.has(String(s.id))) map.set(String(s.id), s);
+          // スプシにある有効データ（削除済みブラックリスト以外）を正とする
+          remoteShots.forEach(s => {
+            const sid = String(s.id);
+            if (sid && !deletedIds.has(sid)) {
+              map.set(sid, { ...s, synced: true });
+            }
           });
+          // まだ送信完了していない未同期ローカルデータだけ追加
+          shots.forEach(s => {
+            const sid = String(s.id);
+            if (!s.synced && !deletedIds.has(sid) && !map.has(sid)) {
+              map.set(sid, s);
+            }
+          });
+
+          // 新しい順（配列の末尾が最新なのでreverse）に並べて保存
           shots = Array.from(map.values()).reverse();
           saveToStorage();
           updateRecentLogs();
-          if (currentAnalyticsSub && !document.getElementById('view-analytics').classList.contains('hidden')) {
+          if (!document.getElementById('view-analytics').classList.contains('hidden')) {
             renderAnalytics();
           }
           if (!silent) {
@@ -1526,63 +1585,6 @@ function doPost(e) {
         return;
       }
       await fetchSharedShotsFromGas(false);
-    }
-
-    function updateSyncStatusUI() {
-      const unsynced = shots.filter(s => !s.synced).length;
-      const badge = document.getElementById('syncStatusBadge');
-      const dot = document.getElementById('unsyncedDot');
-      const label = document.getElementById('unsyncedCountLabel');
-
-      label.textContent = `未送信: ${unsynced}件`;
-      if (gasUrl) {
-        badge.textContent = unsynced > 0 ? `スプシ連携中 (未送信 ${unsynced}件)` : 'スプシ自動連携 ON (同期済)';
-        dot.classList.toggle('hidden', unsynced === 0);
-      } else {
-        badge.textContent = 'ローカル保存モード（CSV出力可）';
-        dot.classList.add('hidden');
-      }
-    }
-
-    async function sendSingleShotToGas(shot) {
-      if (!gasUrl) return;
-      try {
-        await fetch(gasUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(shot)
-        });
-        shot.synced = true;
-        saveToStorage();
-      } catch (err) {
-        console.warn('Offline or sync failed, kept in queue:', err);
-      }
-    }
-
-    async function syncPendingShots() {
-      if (!gasUrl) {
-        showToast('先にGoogle Apps ScriptのURLを保存してください', 'bg-amber-600');
-        return;
-      }
-      const pending = shots.filter(s => !s.synced);
-      if (pending.length === 0) {
-        showToast('未送信のデータはありません', 'bg-slate-800');
-        return;
-      }
-      try {
-        await fetch(gasUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(pending.slice().reverse())
-        });
-        shots.forEach(s => { s.synced = true; });
-        saveToStorage();
-        showToast(`${pending.length}件のデータをスプレッドシートへ送信しました`, 'bg-emerald-900');
-      } catch (e) {
-        showToast('送信に失敗しました。電波状況を確認してください', 'bg-rose-700');
-      }
     }
 
     function copyGasCode() {
