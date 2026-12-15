@@ -37,18 +37,26 @@
     .animate-pop {
       animation: popSuccess 0.2s ease-out;
     }
- /* スマホでの日付・メニュー枠の重なり防止 */
-input[type="date"], select {
-  min-width: 0 !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-}
-@media (max-width: 480px) {
-  .grid-cols-2 {
-    grid-template-columns: 1fr !important;
+/* スマホ画面での日付・メニュー枠の重なり完全解消 */
+@media (max-width: 600px) {
+  input[type="date"], select, input[type="text"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    font-size: 14px !important;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+  /* 日付とメニューを囲む親要素をスマホ幅では縦並び（または均等2分割）に強制 */
+  .date-menu-row, .form-row, [style*="display: flex"], [style*="display:flex"], .flex {
+    flex-wrap: wrap !important;
+  }
+  .date-menu-row > *, .form-row > * {
+    flex: 1 1 100% !important;
+    width: 100% !important;
   }
 }
-  </style>
+</style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
@@ -1011,6 +1019,17 @@ function doPost(e) {
       saveToStorage();
       updateRecentLogs();
       showToast('1件の記録を削除しました', 'bg-slate-800');
+    
+      // スプレッドシート側にも削除命令を送る
+      const targetUrl = localStorage.getItem('gas_url') || DEFAULT_GAS_URL;
+      if (targetUrl) {
+        fetch(targetUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete', id: id })
+        }).catch(err => console.error('GAS delete error:', err));
+      }
     }
 
     function updateRecentLogs() {
