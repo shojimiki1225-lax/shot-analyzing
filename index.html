@@ -600,26 +600,49 @@ input[type="date"], select {
 }
 
 function doPost(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('記録データ') || SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(['ID', '日付', 'メニュー', '学年', 'シューター', 'DF学年', 'ディフェンス', 'シュート位置', 'シュートコース', '結果', 'ゴーリー', '記録時刻']);
-  }
-  var data = JSON.parse(e.postData.contents);
-  var rows = Array.isArray(data) ? data : [data];
-  var existingIds = {};
-  if (sheet.getLastRow() > 1) {
-    sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues().forEach(function(r) { existingIds[String(r[0])] = true; });
-  }
-  rows.forEach(function(item) {
-    if (!existingIds[String(item.id)]) {
-      sheet.appendRow([
-        item.id, item.date, item.menu, item.grade, item.player, item.defenderGrade || '',
-        item.defender || 'なし', item.position, item.course, item.result, item.goalie, item.timestamp
-      ]);
-      existingIds[String(item.id)] = true;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('記録データ') || SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow(['ID', '日付', 'メニュー', '学年', 'シューター', 'DF学年', 'ディフェンス', 'シュート位置', 'シュートコース', '結果', 'ゴーリー', '記録時刻']);
     }
-  });
-  return ContentService.createTextOutput(JSON.stringify({status: 'ok', count: rows.length})).setMimeType(ContentService.MimeType.JSON);
+    var data = JSON.parse(e.postData.contents);
+
+    // 削除リクエスト処理（アプリ側の削除をスプシへ即時反映）
+    if (data && !Array.isArray(data) && data.action === 'delete' && data.id) {
+      var targetId = String(data.id);
+      var lastRow = sheet.getLastRow();
+      if (lastRow > 1) {
+        var ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+        for (var i = ids.length - 1; i >= 0; i--) {
+          if (String(ids[i][0]) === targetId) {
+            sheet.deleteRow(i + 2);
+          }
+        }
+      }
+      return ContentService.createTextOutput(JSON.stringify({status: 'deleted', id: targetId})).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // 新規追加処理（重複ID防止）
+    var rows = Array.isArray(data) ? data : [data];
+    var existingIds = {};
+    if (sheet.getLastRow() > 1) {
+      sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues().forEach(function(r) { existingIds[String(r[0])] = true; });
+    }
+    rows.forEach(function(item) {
+      if (item && item.id && !existingIds[String(item.id)]) {
+        sheet.appendRow([
+          String(item.id), item.date, item.menu, item.grade, item.player, item.defenderGrade || '',
+          item.defender || 'なし', item.position, item.course, item.result, item.goalie, item.timestamp
+        ]);
+        existingIds[String(item.id)] = true;
+      }
+    });
+    return ContentService.createTextOutput(JSON.stringify({status: 'ok', count: rows.length})).setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
 }</textarea>
             </div>
           </div>
@@ -707,12 +730,15 @@ function doPost(e) {
       updateRecentLogs();
       updateSyncStatusUI();
 
-      // Auto-fetch latest shared data from spreadsheet on load & every 15 seconds
+      // Auto-fetch latest shared data from spreadsheet on load, focus, & every 10 seconds
       if (gasUrl) {
         fetchSharedShotsFromGas(true);
         setInterval(() => {
           if (gasUrl) fetchSharedShotsFromGas(true);
-        }, 15000);
+        }, 10000);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && gasUrl) fetchSharedShotsFromGas(true);
+        });
       }
     };
 
@@ -978,6 +1004,7 @@ function doPost(e) {
         result: result,
         goalie: selectedGoalie,
         timestamp: timeStr,
+        createdAt: Date.now(),
         synced: false
       };
 
@@ -1549,10 +1576,13 @@ function formatDateLabel(dateStr, count) {
       }
     }
 
+    let isSyncingGas = false;
     async function fetchSharedShotsFromGas(silent = false) {
-      if (!gasUrl) return;
+      if (!gasUrl || isSyncingGas) return;
+      isSyncingGas = true;
       try {
         const deletedIds = getDeletedIds();
+        const now = Date.now();
 
         // 1. まだスプシ側で確認できていないローカル記録（削除済みを除く）を送信
         const pending = shots.filter(s => !s.synced && !deletedIds.has(String(s.id)));
@@ -1565,8 +1595,9 @@ function formatDateLabel(dateStr, count) {
           });
         }
 
-        // 2. スプシ側の最新一覧を取得
-        const res = await fetch(gasUrl);
+        // 2. スプシ側の最新一覧を取得（キャッシュ無効化パラメータ付き）
+        const cacheBustUrl = gasUrl + (gasUrl.includes('?') ? '&' : '?') + '_t=' + Date.now();
+        const res = await fetch(cacheBustUrl, { cache: 'no-store' });
         if (!res.ok) return;
         const remoteShots = await res.json();
         if (Array.isArray(remoteShots)) {
@@ -1583,14 +1614,19 @@ function formatDateLabel(dateStr, count) {
             }
           });
 
-          // 3. まだスプシ反映待ちのローカル記録（!s.synced）を先頭（最新側）に保持して消滅を防止
-          const stillPendingLocal = shots.filter(s => {
+          // 3. 保護ルール：
+          //    ・まだスプシ側で確認されていない(!s.synced)記録、または入力から45秒以内の記録は絶対に消さない
+          //    ・すでにスプシ同期済み(s.synced === true)かつ45秒以上経過した記録がスプシから消えていれば、
+          //      スプシ側で手動削除されたとみなしてローカルからも削除する
+          const protectedLocal = shots.filter(s => {
             const sid = String(s.id);
-            return !s.synced && !deletedIds.has(sid) && !remoteMap.has(sid);
+            if (deletedIds.has(sid) || remoteMap.has(sid)) return false;
+            const isRecent = s.createdAt && (now - s.createdAt < 45000);
+            return !s.synced || isRecent;
           });
 
           const syncedList = Array.from(remoteMap.values()).reverse();
-          shots = [...stillPendingLocal, ...syncedList];
+          shots = [...protectedLocal, ...syncedList];
 
           saveToStorage();
           updateRecentLogs();
@@ -1603,6 +1639,8 @@ function formatDateLabel(dateStr, count) {
         }
       } catch (e) {
         console.warn('Shared fetch skipped:', e);
+      } finally {
+        isSyncingGas = false;
       }
     }
 
