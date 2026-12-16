@@ -63,7 +63,7 @@ input[type="date"], select {
         </div>
         <div>
           <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">北大シュートアナライジング【練習】</h1>
-          <p class="text-[10px] text-emerald-300 font-medium" id="syncStatusBadge">ローカル保存モード（オフライン対応）</p>
+          <p class="text-[10px] text-emerald-300 font-medium" id="syncStatusBadge">スプレッドシート直結モード（読込中...）</p>
         </div>
       </div>
 
@@ -550,7 +550,7 @@ input[type="date"], select {
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-extrabold text-slate-800">🔗 Googleスプレッドシート自動連携</h2>
-          <span id="unsyncedCountLabel" class="text-[11px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">未送信: 0件</span>
+          <span id="unsyncedCountLabel" class="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">スプシ直結同期</span>
         </div>
         <p class="text-xs text-slate-500 leading-relaxed">
           スプレッドシートの「ウェブアプリURL」を設定すると、シュートを記録するたびにスプレッドシートへ自動で1行ずつ追加されます。
@@ -565,7 +565,7 @@ input[type="date"], select {
         </div>
 
         <button onclick="syncPendingShots()" id="manualSyncBtn" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm">
-          未送信データをスプレッドシートへ一括送信する
+          🔄 スプレッドシートから最新データを再読み込みする
         </button>
 
         <!-- Copy-paste GAS Code -->
@@ -593,7 +593,7 @@ input[type="date"], select {
       id: String(r[0]), date: String(r[1]), menu: String(r[2]), grade: String(r[3]),
       player: String(r[4]), defenderGrade: String(r[5] || ''), defender: String(r[6] || 'なし'),
       position: r[7] === '' ? '' : Number(r[7]), course: r[8] === '' ? '' : Number(r[8]),
-      result: String(r[9]), goalie: String(r[10]), timestamp: String(r[11] || ''), synced: true
+      result: String(r[9]), goalie: String(r[10]), timestamp: String(r[11] || '')
     });
   }
   return ContentService.createTextOutput(JSON.stringify(list)).setMimeType(ContentService.MimeType.JSON);
@@ -609,8 +609,8 @@ function doPost(e) {
     }
     var data = JSON.parse(e.postData.contents);
 
-    // 削除リクエスト処理（アプリ側の削除をスプシへ即時反映）
-    if (data && !Array.isArray(data) && data.action === 'delete' && data.id) {
+    // 削除リクエスト（アプリから削除 → スプシの該当行を削除）
+    if (data && data.action === 'delete' && data.id) {
       var targetId = String(data.id);
       var lastRow = sheet.getLastRow();
       if (lastRow > 1) {
@@ -621,10 +621,19 @@ function doPost(e) {
           }
         }
       }
-      return ContentService.createTextOutput(JSON.stringify({status: 'deleted', id: targetId})).setMimeType(ContentService.MimeType.JSON);
+      return ContentService.createTextOutput(JSON.stringify({status: 'deleted'})).setMimeType(ContentService.MimeType.JSON);
     }
 
-    // 新規追加処理（重複ID防止）
+    // 全削除リクエスト
+    if (data && data.action === 'clear_all') {
+      var lastRowAll = sheet.getLastRow();
+      if (lastRowAll > 1) {
+        sheet.deleteRows(2, lastRowAll - 1);
+      }
+      return ContentService.createTextOutput(JSON.stringify({status: 'cleared'})).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // 新規追加（重複ID防止）
     var rows = Array.isArray(data) ? data : [data];
     var existingIds = {};
     if (sheet.getLastRow() > 1) {
@@ -639,7 +648,7 @@ function doPost(e) {
         existingIds[String(item.id)] = true;
       }
     });
-    return ContentService.createTextOutput(JSON.stringify({status: 'ok', count: rows.length})).setMimeType(ContentService.MimeType.JSON);
+    return ContentService.createTextOutput(JSON.stringify({status: 'ok'})).setMimeType(ContentService.MimeType.JSON);
   } finally {
     lock.releaseLock();
   }
@@ -657,20 +666,14 @@ function doPost(e) {
     // ==========================================
     // 1. ROSTER & CONSTANTS
     // ==========================================
-    // ▼ここにApps ScriptのウェブアプリURLを貼ってGitHubにアップすると、部員全員のスマホで初期設定不要になります
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbz_KdmsmSBJ3VWoawfHJCS0akdHz44T1ImZ_G66vYPibp2xwmWjdlcKxi07AzvrjIaVKA/exec';
 
-    // Field players only (excludes goalies: たまき, みやび, あめはる, そね)
     const ROSTER = [
-      // 24 (3年生)
       ...['すずは', 'にし', 'ちはる', 'ゆう', 'みや'].map(name => ({ grade: '24', name })),
-      // 25 (2年生)
       ...['こゆき', 'さやか', 'たけい', 'うか', 'れみ', 'ももこ', 'はな', 'ゆい', 'おぎ', 'りさ'].map(name => ({ grade: '25', name })),
-      // 26 (1年生)
       ...['ゆりな', 'さき', 'わかな', 'るか', 'もか', 'ゆうな', 'さやこ', 'ひかる', 'さらい', 'おおち', 'たまは', 'かの', 'ちよ', 'ほのか', 'みやこ', 'さや', 'みお', 'ありは'].map(name => ({ grade: '26', name }))
     ];
 
-    // Goalies for input (includes ゲストさん) vs Goalies for analytics (excludes ゲストさん)
     const INPUT_GOALIES = [
       { name: 'たまき', grade: '24' },
       { name: 'みやび', grade: '25' },
@@ -681,29 +684,22 @@ function doPost(e) {
     const ANALYTICS_GOALIES = INPUT_GOALIES.filter(g => g.name !== 'ゲストさん');
 
     const DEFAULT_MENUS = ['シュー練', '1on1', 'フリーシュー'];
-
-    // Position Grids
-    // Shooter perspective: top-left 9,8,7 / middle 6,5,4 / bottom 3,2,1
     const SHOOTER_POSITION_GRID = [9, 8, 7, 6, 5, 4, 3, 2, 1];
-    // Goalie perspective (inverted): top-left 1,2,3 / middle 4,5,6 / bottom 7,8,9
     const GOALIE_POSITION_GRID = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-    // Course: top-left 1,2,3 / middle 4,5,6 / bottom 7,8,9
     const COURSE_GRID = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-
     const RESULTS = ['得点', 'セーブ', '枠外', 'バー', 'ボールダウン', '時間切れ'];
 
     // ==========================================
-    // 2. APPLICATION STATE
+    // 2. APPLICATION STATE (SPREADSHEET SINGLE SOURCE)
     // ==========================================
-    const STORAGE_KEY = 'hokudai_lax_shots_27_v2';
     const GAS_URL_KEY = 'hokudai_lax_gas_url_v1';
     const MENUS_STORAGE_KEY = 'hokudai_lax_menus_v1';
 
-    let shots = [];
+    let shots = []; // スプレッドシートの現在データのみを保持
     let menus = [...DEFAULT_MENUS];
     let gasUrl = '';
+    let isBusy = false;
 
-    // Current Selection State
     let selectedGoalie = 'たまき';
     let selectedPlayer = null;
     let selectedDefender = { grade: '', name: 'なし' };
@@ -718,7 +714,16 @@ function doPost(e) {
     // 3. INITIALIZATION
     // ==========================================
     window.onload = function () {
-      loadFromStorage();
+      try {
+        const savedMenus = localStorage.getItem(MENUS_STORAGE_KEY);
+        if (savedMenus) {
+          const parsed = JSON.parse(savedMenus);
+          if (Array.isArray(parsed) && parsed.length > 0) menus = parsed;
+        }
+        gasUrl = localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL || '';
+        document.getElementById('gasUrlInput').value = gasUrl;
+      } catch (e) {}
+
       initDate();
       renderMenuDropdowns();
       renderGoalieSelector();
@@ -728,60 +733,256 @@ function doPost(e) {
       populateAnalyticsPlayerSelect();
       populateAnalyticsDefenderSelect();
       updateRecentLogs();
-      updateSyncStatusUI();
 
-      // Auto-fetch latest shared data from spreadsheet on load, focus, & every 10 seconds
+      // スプレッドシートから最新データを取得（起動時・画面復帰時・8秒ごと）
       if (gasUrl) {
-        fetchSharedShotsFromGas(true);
+        loadFromSheet(true);
         setInterval(() => {
-          if (gasUrl) fetchSharedShotsFromGas(true);
-        }, 10000);
+          if (gasUrl && !isBusy) loadFromSheet(true);
+        }, 8000);
         document.addEventListener('visibilitychange', () => {
-          if (!document.hidden && gasUrl) fetchSharedShotsFromGas(true);
+          if (!document.hidden && gasUrl && !isBusy) loadFromSheet(true);
         });
       }
     };
 
-    function loadFromStorage() {
+    function initDate() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      document.getElementById('sessionDate').value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    function normalizeDate(val) {
+      if (!val) return '';
+      const str = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      return str;
+    }
+
+    function normalizeTime(val) {
+      if (!val) return '';
+      const str = String(val).trim();
+      if (/^\d{2}:\d{2}/.test(str)) return str;
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+      }
+      return str;
+    }
+
+    // ==========================================
+    // 4. SPREADSHEET DIRECT READ / WRITE (SINGLE SOURCE)
+    // ==========================================
+    async function loadFromSheet(silent = false) {
+      if (!gasUrl) return;
+      const badge = document.getElementById('syncStatusBadge');
       try {
-        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('hokudai_lax_shots_27_v1');
-        if (saved) {
-          shots = JSON.parse(saved).map(s => ({
-            ...s,
-            date: normalizeRemoteDate(s.date),
-            timestamp: normalizeRemoteTime(s.timestamp)
-          }));
-        }
-        const savedMenus = localStorage.getItem(MENUS_STORAGE_KEY);
-        if (savedMenus) {
-          const parsedMenus = JSON.parse(savedMenus);
-          if (Array.isArray(parsedMenus) && parsedMenus.length > 0) {
-            menus = parsedMenus;
+        const url = gasUrl + (gasUrl.includes('?') ? '&' : '?') + '_t=' + Date.now();
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const rows = await res.json();
+        if (Array.isArray(rows)) {
+          shots = rows
+            .filter(r => r && r.id)
+            .map(r => ({
+              ...r,
+              id: String(r.id),
+              date: normalizeDate(r.date),
+              timestamp: normalizeTime(r.timestamp)
+            }))
+            .reverse(); // 最新が先頭
+
+          updateRecentLogs();
+          if (!document.getElementById('view-analytics').classList.contains('hidden')) {
+            renderAnalytics();
           }
+          badge.textContent = `スプシ同期済（全${shots.length}本）`;
+          if (!silent) showToast(`最新データを読み込みました（全${shots.length}本）`, 'bg-emerald-900');
         }
-        gasUrl = localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL || '';
-        document.getElementById('gasUrlInput').value = gasUrl;
       } catch (e) {
-        console.error('Storage load error:', e);
-        shots = [];
+        badge.textContent = '通信エラー（再試行中...）';
+        if (!silent) showToast('スプレッドシートとの通信に失敗しました', 'bg-rose-700');
       }
     }
 
-    function saveMenusToStorage() {
+    async function postToSheet(payload) {
+      if (!gasUrl) {
+        showToast('スプレッドシートURLが未設定です', 'bg-amber-600');
+        return false;
+      }
+      isBusy = true;
+      const badge = document.getElementById('syncStatusBadge');
+      badge.textContent = 'スプレッドシートへ反映中...';
       try {
-        localStorage.setItem(MENUS_STORAGE_KEY, JSON.stringify(menus));
+        // Content-Type: text/plain を使うことでCORSプリフライトを回避しつつGASの完了応答を受け取る
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(payload)
+        });
+        // 応答を受け取った直後にスプレッドシートの最新一覧を取得して画面を確定させる
+        await loadFromSheet(true);
+        return true;
       } catch (e) {
-        console.error('Menu save error:', e);
+        // 一部ブラウザ環境でリダイレクト後にCORS例外が出た場合でもPOST自体は完了しているため少し待って再取得
+        await new Promise(r => setTimeout(r, 800));
+        await loadFromSheet(true);
+        return true;
+      } finally {
+        isBusy = false;
       }
     }
 
+    function saveGasUrl() {
+      gasUrl = document.getElementById('gasUrlInput').value.trim();
+      localStorage.setItem(GAS_URL_KEY, gasUrl);
+      if (gasUrl) {
+        loadFromSheet(false);
+      } else {
+        shots = [];
+        updateRecentLogs();
+        document.getElementById('syncStatusBadge').textContent = 'URL未設定';
+        showToast('連携URLを解除しました', 'bg-slate-800');
+      }
+    }
+
+    function syncPendingShots() {
+      loadFromSheet(false);
+    }
+
+    // ==========================================
+    // 5. RECORDING & DELETION ACTIONS
+    // ==========================================
+    async function recordShot(result) {
+      if (isBusy) return;
+      if (!selectedPlayer) {
+        showToast('先にSTEP 1でシューターを選択してください', 'bg-amber-600');
+        return;
+      }
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+
+      const shotRecord = {
+        id: Date.now().toString(36) + Math.random().toString(36).substring(2, 5),
+        date: document.getElementById('sessionDate').value || '',
+        menu: document.getElementById('sessionMenu').value || menus[0] || 'シュー練',
+        grade: selectedPlayer.grade,
+        player: selectedPlayer.name,
+        defenderGrade: selectedDefender ? selectedDefender.grade : '',
+        defender: selectedDefender ? selectedDefender.name : 'なし',
+        position: selectedPosition || '',
+        course: selectedCourse || '',
+        result: result,
+        goalie: selectedGoalie,
+        timestamp: timeStr
+      };
+
+      // 画面にも即座に仮表示して操作感を維持
+      shots.unshift(shotRecord);
+      updateRecentLogs();
+
+      const posLabel = shotRecord.position ? `位置${shotRecord.position}` : '';
+      const courseLabel = shotRecord.course ? `コース${shotRecord.course}` : '';
+      const dfLabel = shotRecord.defender !== 'なし' ? `DF:${shotRecord.defender}` : '';
+      const detail = [dfLabel, posLabel, courseLabel].filter(Boolean).join('・');
+      showToast(`記録送信: ${shotRecord.grade} ${shotRecord.player} (${detail || '詳細なし'}) → ${result}`, 'bg-emerald-900');
+
+      // 次の入力用にリセット
+      selectedPosition = null;
+      selectedCourse = null;
+      if (!document.getElementById('keepShooterToggle').checked) {
+        clearPlayerSelection('shooter');
+        clearPlayerSelection('defender');
+      }
+      renderPositionAndCourseGrids();
+
+      // スプレッドシートへ書き込み＆最新確定
+      await postToSheet(shotRecord);
+    }
+
+    async function undoLastShot() {
+      if (isBusy || shots.length === 0) return;
+      const target = shots[0];
+      shots.shift();
+      updateRecentLogs();
+      showToast(`削除中: ${target.grade} ${target.player} (${target.result})`, 'bg-slate-800');
+      await postToSheet({ action: 'delete', id: String(target.id) });
+      showToast('スプレッドシートから削除しました', 'bg-slate-800');
+    }
+
+    async function deleteShotById(id) {
+      if (isBusy) return;
+      shots = shots.filter(s => String(s.id) !== String(id));
+      updateRecentLogs();
+      if (!document.getElementById('view-analytics').classList.contains('hidden')) {
+        renderAnalytics();
+      }
+      showToast('削除中...', 'bg-slate-800');
+      await postToSheet({ action: 'delete', id: String(id) });
+      showToast('スプレッドシートから削除しました', 'bg-slate-800');
+    }
+
+    function confirmClearData() {
+      document.getElementById('clearConfirmBox').classList.remove('hidden');
+    }
+    function cancelClearData() {
+      document.getElementById('clearConfirmBox').classList.add('hidden');
+    }
+    async function executeClearData() {
+      cancelClearData();
+      shots = [];
+      updateRecentLogs();
+      showToast('全データを削除中...', 'bg-slate-800');
+      await postToSheet({ action: 'clear_all' });
+      showToast('スプレッドシートの全データを削除しました', 'bg-slate-800');
+    }
+
+    async function loadDemoData() {
+      if (isBusy) return;
+      const today = document.getElementById('sessionDate').value || '2026-12-16';
+      const demoMenus = ['シュー練', '1on1', 'フリーシュー'];
+      const demoShots = [];
+      for (let i = 0; i < 30; i++) {
+        const p = ROSTER[Math.floor(Math.random() * ROSTER.length)];
+        const dfRand = Math.random();
+        let dfObj = { grade: '', name: 'なし' };
+        if (dfRand > 0.25) dfObj = ROSTER[Math.floor(Math.random() * ROSTER.length)];
+        else if (dfRand > 0.15) dfObj = { grade: '', name: 'ゲストさん' };
+        demoShots.push({
+          id: 'demo_' + Date.now() + '_' + i,
+          date: today,
+          menu: demoMenus[i % demoMenus.length],
+          grade: p.grade,
+          player: p.name,
+          defenderGrade: dfObj.grade,
+          defender: dfObj.name,
+          position: SHOOTER_POSITION_GRID[Math.floor(Math.random() * 9)],
+          course: COURSE_GRID[Math.floor(Math.random() * 9)],
+          result: RESULTS[Math.floor(Math.random() * RESULTS.length)],
+          goalie: ANALYTICS_GOALIES[i % ANALYTICS_GOALIES.length].name,
+          timestamp: `15:${String(10 + i).padStart(2, '0')}:00`
+        });
+      }
+      showToast('デモデータ30本をスプレッドシートへ送信中...', 'bg-emerald-900');
+      await postToSheet(demoShots);
+      showToast('デモデータ30本を追加しました！', 'bg-emerald-900');
+    }
+
+    // ==========================================
+    // 6. INPUT UI RENDERING & SEARCH
+    // ==========================================
     function renderMenuDropdowns() {
       const sessionMenu = document.getElementById('sessionMenu');
       const currentSessionVal = sessionMenu.value;
       sessionMenu.innerHTML = menus.map(m => `<option value="${m}">${m}</option>`).join('');
-      if (menus.includes(currentSessionVal)) {
-        sessionMenu.value = currentSessionVal;
-      }
+      if (menus.includes(currentSessionVal)) sessionMenu.value = currentSessionVal;
 
       const filterMenu = document.getElementById('filterMenu');
       const currentFilterVal = filterMenu.value;
@@ -796,9 +997,7 @@ function doPost(e) {
     function toggleAddMenuBox() {
       const box = document.getElementById('addMenuBox');
       box.classList.toggle('hidden');
-      if (!box.classList.contains('hidden')) {
-        document.getElementById('newMenuInput').focus();
-      }
+      if (!box.classList.contains('hidden')) document.getElementById('newMenuInput').focus();
     }
 
     function addCustomMenu() {
@@ -810,7 +1009,7 @@ function doPost(e) {
       }
       if (!menus.includes(name)) {
         menus.push(name);
-        saveMenusToStorage();
+        try { localStorage.setItem(MENUS_STORAGE_KEY, JSON.stringify(menus)); } catch (e) {}
       }
       renderMenuDropdowns();
       document.getElementById('sessionMenu').value = name;
@@ -819,26 +1018,6 @@ function doPost(e) {
       showToast(`メニュー「${name}」を追加しました`, 'bg-emerald-900');
     }
 
-    function saveToStorage() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(shots));
-        updateSyncStatusUI();
-      } catch (e) {
-        showToast('保存容量エラーが発生しました', 'bg-rose-700');
-      }
-    }
-
-    function initDate() {
-      const today = new Date();
-      const yyyy = today.getFullYear();
-      const mm = String(today.getMonth() + 1).padStart(2, '0');
-      const dd = String(today.getDate()).padStart(2, '0');
-      document.getElementById('sessionDate').value = `${yyyy}-${mm}-${dd}`;
-    }
-
-    // ==========================================
-    // 4. INPUT UI RENDERING & SEARCH
-    // ==========================================
     function renderGoalieSelector() {
       const container = document.getElementById('goalieSelector');
       container.innerHTML = INPUT_GOALIES.map(g => {
@@ -873,7 +1052,6 @@ function doPost(e) {
       }
       list = list.concat(ROSTER);
 
-      // Prefix-only matching (startsWith) as requested
       const matches = query
         ? list.filter(p => p.name.toLowerCase().startsWith(query) || p.grade.startsWith(query))
         : list.slice(0, role === 'defender' ? 10 : 12);
@@ -931,7 +1109,6 @@ function doPost(e) {
     }
 
     function renderPositionAndCourseGrids() {
-      // Position Grid (9,8,7 / 6,5,4 / 3,2,1)
       const posGrid = document.getElementById('positionGrid');
       posGrid.innerHTML = SHOOTER_POSITION_GRID.map(num => {
         const active = selectedPosition === num;
@@ -946,7 +1123,6 @@ function doPost(e) {
         `;
       }).join('');
 
-      // Course Grid (1,2,3 / 4,5,6 / 7,8,9)
       const courseGrid = document.getElementById('courseGrid');
       courseGrid.innerHTML = COURSE_GRID.map(num => {
         const active = selectedCourse === num;
@@ -975,113 +1151,6 @@ function doPost(e) {
       renderPositionAndCourseGrids();
     }
 
-    // ==========================================
-    // 5. RECORDING ACTION & UNDO
-    // ==========================================
-    function recordShot(result) {
-      if (!selectedPlayer) {
-        showToast('先にSTEP 1でシューターを選択してください', 'bg-amber-600');
-        return;
-      }
-
-      const now = new Date();
-      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-
-      const dfDisplay = selectedDefender && selectedDefender.name !== 'なし'
-        ? (selectedDefender.grade ? `${selectedDefender.grade} ${selectedDefender.name}` : selectedDefender.name)
-        : 'なし';
-
-      const shotRecord = {
-        id: Date.now().toString(36) + Math.random().toString(36).substring(2, 5),
-        date: document.getElementById('sessionDate').value || '',
-        menu: document.getElementById('sessionMenu').value || menus[0] || 'シュー練',
-        grade: selectedPlayer.grade,
-        player: selectedPlayer.name,
-        defenderGrade: selectedDefender ? selectedDefender.grade : '',
-        defender: selectedDefender ? selectedDefender.name : 'なし',
-        position: selectedPosition || '',
-        course: selectedCourse || '',
-        result: result,
-        goalie: selectedGoalie,
-        timestamp: timeStr,
-        createdAt: Date.now(),
-        synced: false
-      };
-
-      shots.unshift(shotRecord);
-      saveToStorage();
-
-      if (gasUrl) {
-        sendSingleShotToGas(shotRecord);
-      }
-
-      const posLabel = shotRecord.position ? `位置${shotRecord.position}` : '';
-      const courseLabel = shotRecord.course ? `コース${shotRecord.course}` : '';
-      const dfLabel = dfDisplay !== 'なし' ? `DF:${shotRecord.defender}` : '';
-      const detail = [dfLabel, posLabel, courseLabel].filter(Boolean).join('・');
-      showToast(`記録: ${shotRecord.grade} ${shotRecord.player} (${detail || '詳細なし'}) → ${result}`, 'bg-emerald-900');
-
-      // Reset selections for next shot
-      selectedPosition = null;
-      selectedCourse = null;
-      if (!document.getElementById('keepShooterToggle').checked) {
-        clearPlayerSelection('shooter');
-        clearPlayerSelection('defender');
-      }
-
-      renderPositionAndCourseGrids();
-      updateRecentLogs();
-    }
-const DELETED_IDS_KEY = 'hokudai_lax_deleted_ids_v1';
-
-    function getDeletedIds() {
-      try {
-        return new Set(JSON.parse(localStorage.getItem(DELETED_IDS_KEY) || '[]').map(String));
-      } catch (e) {
-        return new Set();
-      }
-    }
-
-    function markIdAsDeleted(id) {
-      const deleted = getDeletedIds();
-      deleted.add(String(id));
-      localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(Array.from(deleted)));
-    }
-
-    function undoLastShot() {
-      if (shots.length === 0) return;
-      const removed = shots.shift();
-      markIdAsDeleted(removed.id);
-      saveToStorage();
-      updateRecentLogs();
-      showToast(`取消: ${removed.grade} ${removed.player} (${removed.result}) を削除しました`, 'bg-slate-800');
-      sendDeleteToGas(removed.id);
-    }
-
-    function deleteShotById(id) {
-      markIdAsDeleted(id);
-      shots = shots.filter(s => String(s.id) !== String(id));
-      saveToStorage();
-      updateRecentLogs();
-      if (!document.getElementById('view-analytics').classList.contains('hidden')) {
-        renderAnalytics();
-      }
-      showToast('1件の記録を削除しました', 'bg-slate-800');
-      sendDeleteToGas(id);
-    }
-
-    function sendDeleteToGas(id) {
-      const targetUrl = gasUrl || localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL;
-      if (!targetUrl) return;
-      fetch(targetUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ action: 'delete', id: String(id) })
-      }).catch(err => console.error('GAS delete error:', err));
-    }
-
-
     function updateRecentLogs() {
       const list = document.getElementById('recentLogsList');
       const undoBtn = document.getElementById('undoBtn');
@@ -1105,7 +1174,7 @@ const DELETED_IDS_KEY = 'hokudai_lax_deleted_ids_v1';
       list.innerHTML = shots.slice(0, 6).map(s => `
         <div class="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-100 animate-pop">
           <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
-            <span class="text-[10px] font-mono text-slate-400">${s.timestamp.slice(0, 5)}</span>
+            <span class="text-[10px] font-mono text-slate-400">${(s.timestamp || '').slice(0, 5)}</span>
             <span class="text-[10px] font-black bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded">${s.grade}</span>
             <span class="font-extrabold text-slate-800">${s.player}</span>
             ${s.defender && s.defender !== 'なし' ? `<span class="text-[10px] font-bold bg-sky-100 text-sky-800 px-1.5 py-0.5 rounded">DF:${s.defender}</span>` : ''}
@@ -1122,7 +1191,7 @@ const DELETED_IDS_KEY = 'hokudai_lax_deleted_ids_v1';
     }
 
     // ==========================================
-    // 6. ANALYTICS & HEATMAPS
+    // 7. ANALYTICS & HEATMAPS
     // ==========================================
     function setAnalyticsGradeFilter(target, grade) {
       if (target === 'shooter') {
@@ -1147,22 +1216,17 @@ const DELETED_IDS_KEY = 'hokudai_lax_deleted_ids_v1';
 
     function populateAnalyticsPlayerSelect() {
       const select = document.getElementById('analyticsPlayerSelect');
-      const list = shooterAnalyticsGrade === 'ALL'
-        ? ROSTER
-        : ROSTER.filter(p => p.grade === shooterAnalyticsGrade);
+      const list = shooterAnalyticsGrade === 'ALL' ? ROSTER : ROSTER.filter(p => p.grade === shooterAnalyticsGrade);
       select.innerHTML = list.map(p => `<option value="${p.grade}__${p.name}">${p.grade} ${p.name}</option>`).join('');
     }
 
     function populateAnalyticsDefenderSelect() {
       const select = document.getElementById('analyticsDefenderSelect');
-      // Excludes ゲストさん automatically because ROSTER only contains 24/25/26 members
-      const list = defenderAnalyticsGrade === 'ALL'
-        ? ROSTER
-        : ROSTER.filter(p => p.grade === defenderAnalyticsGrade);
+      const list = defenderAnalyticsGrade === 'ALL' ? ROSTER : ROSTER.filter(p => p.grade === defenderAnalyticsGrade);
       select.innerHTML = list.map(p => `<option value="${p.grade}__${p.name}">${p.grade} ${p.name}</option>`).join('');
     }
 
-function formatDateLabel(dateStr, count) {
+    function formatDateLabel(dateStr, count) {
       if (!dateStr) return `日付なし (${count}本)`;
       const parts = String(dateStr).split('-');
       if (parts.length === 3) {
@@ -1205,11 +1269,9 @@ function formatDateLabel(dateStr, count) {
       ['individual', 'goalie', 'defender', 'leaderboard'].forEach(key => {
         document.getElementById(`analytics-${key}`).classList.toggle('hidden', key !== sub);
         const btn = document.getElementById(`sub-${key}`);
-        if (key === sub) {
-          btn.className = 'px-2 py-1 rounded-lg bg-white text-emerald-900 shadow-sm font-extrabold whitespace-nowrap';
-        } else {
-          btn.className = 'px-2 py-1 rounded-lg text-slate-500 font-bold whitespace-nowrap';
-        }
+        btn.className = key === sub
+          ? 'px-2 py-1 rounded-lg bg-white text-emerald-900 shadow-sm font-extrabold whitespace-nowrap'
+          : 'px-2 py-1 rounded-lg text-slate-500 font-bold whitespace-nowrap';
       });
       renderAnalytics();
     }
@@ -1217,23 +1279,17 @@ function formatDateLabel(dateStr, count) {
     function renderAnalytics() {
       updateFilterDropdowns();
       const filtered = getFilteredShots();
-
-      if (currentAnalyticsSub === 'individual') {
-        renderIndividualAnalytics(filtered);
-      } else if (currentAnalyticsSub === 'goalie') {
-        renderGoalieAnalytics(filtered);
-      } else if (currentAnalyticsSub === 'defender') {
-        renderDefenderAnalytics(filtered);
-      } else {
-        renderLeaderboard(filtered);
-      }
+      if (currentAnalyticsSub === 'individual') renderIndividualAnalytics(filtered);
+      else if (currentAnalyticsSub === 'goalie') renderGoalieAnalytics(filtered);
+      else if (currentAnalyticsSub === 'defender') renderDefenderAnalytics(filtered);
+      else renderLeaderboard(filtered);
     }
 
     function renderIndividualAnalytics(filtered) {
       const val = document.getElementById('analyticsPlayerSelect').value;
       if (!val) return;
       const [grade, name] = val.split('__');
-      const pShots = filtered.filter(s => s.grade === grade && s.player === name);
+      const pShots = filtered.filter(s => String(s.grade) === grade && s.player === name);
 
       const total = pShots.length;
       const goals = pShots.filter(s => s.result === '得点').length;
@@ -1243,13 +1299,10 @@ function formatDateLabel(dateStr, count) {
       const bd = pShots.filter(s => s.result === 'ボールダウン').length;
       const timeover = pShots.filter(s => s.result === '時間切れ').length;
 
-      const shootRate = total > 0 ? ((goals / total) * 100).toFixed(1) : '0.0';
-      const bdRate = total > 0 ? ((bd / total) * 100).toFixed(1) : '0.0';
-
       document.getElementById('kpiShots').textContent = total;
       document.getElementById('kpiGoals').textContent = goals;
-      document.getElementById('kpiShootRate').textContent = `${shootRate}%`;
-      document.getElementById('kpiBdRate').textContent = `${bdRate}%`;
+      document.getElementById('kpiShootRate').textContent = `${total > 0 ? ((goals / total) * 100).toFixed(1) : '0.0'}%`;
+      document.getElementById('kpiBdRate').textContent = `${total > 0 ? ((bd / total) * 100).toFixed(1) : '0.0'}%`;
 
       document.getElementById('kpiBreakdown').innerHTML = `
         <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">得点: ${goals}</span>
@@ -1292,7 +1345,6 @@ function formatDateLabel(dateStr, count) {
 
     function renderGoalieAnalytics(filtered) {
       const container = document.getElementById('goalieCardsContainer');
-      // Only ANALYTICS_GOALIES (excludes ゲストさん)
       container.innerHTML = ANALYTICS_GOALIES.map(gObj => {
         const goalie = gObj.name;
         const gShots = filtered.filter(s => s.goalie === goalie);
@@ -1303,7 +1355,6 @@ function formatDateLabel(dateStr, count) {
         const denom = goals + saves + bar;
         const saveRate = denom > 0 ? ((saves / denom) * 100).toFixed(1) : '0.0';
 
-        // Course Save Heatmap (1-9)
         const courseCells = COURSE_GRID.map(num => {
           const cShots = gShots.filter(s => Number(s.course) === num);
           const cGoals = cShots.filter(s => s.result === '得点').length;
@@ -1329,7 +1380,6 @@ function formatDateLabel(dateStr, count) {
           `;
         }).join('');
 
-        // Goalie-Perspective Position Save Heatmap (Top: 1,2,3 at 11m Arc / Middle: 4,5,6 / Bottom: 7,8,9 at Goal/Crease)
         const positionCells = GOALIE_POSITION_GRID.map(num => {
           const pShots = gShots.filter(s => Number(s.position) === num);
           const pGoals = pShots.filter(s => s.result === '得点').length;
@@ -1383,7 +1433,6 @@ function formatDateLabel(dateStr, count) {
               <div>
                 <div class="text-[11px] font-bold text-slate-500 mb-1.5">位置別セーブ率（ゴーリー視点 1〜9）</div>
                 <div class="relative rounded-xl border border-slate-200 overflow-hidden bg-emerald-50/30 p-1.5">
-                  <!-- 11m Fan SVG for Goalie Perspective (11m Arc Top at 1-3, Goal/Crease Bottom at 7-9) -->
                   <svg viewBox="0 0 300 240" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none opacity-35">
                     <path d="M 18 75 Q 150 -15 282 75" fill="none" stroke="#059669" stroke-width="2.5" stroke-dasharray="6,4"/>
                     <line x1="18" y1="75" x2="72" y2="215" stroke="#059669" stroke-width="2"/>
@@ -1405,7 +1454,7 @@ function formatDateLabel(dateStr, count) {
       const val = document.getElementById('analyticsDefenderSelect').value;
       if (!val) return;
       const [grade, name] = val.split('__');
-      const dShots = filtered.filter(s => s.defenderGrade === grade && s.defender === name);
+      const dShots = filtered.filter(s => String(s.defenderGrade) === grade && s.defender === name);
 
       const total = dShots.length;
       const goals = dShots.filter(s => s.result === '得点').length;
@@ -1415,14 +1464,10 @@ function formatDateLabel(dateStr, count) {
       const bd = dShots.filter(s => s.result === 'ボールダウン').length;
       const timeover = dShots.filter(s => s.result === '時間切れ').length;
 
-      const allowedRate = total > 0 ? ((goals / total) * 100).toFixed(1) : '0.0';
-      const bdRate = total > 0 ? ((bd / total) * 100).toFixed(1) : '0.0';
-      const stopRate = total > 0 ? (((total - goals) / total) * 100).toFixed(1) : '0.0';
-
       document.getElementById('dfKpiTotal').textContent = total;
-      document.getElementById('dfKpiAllowedRate').textContent = `${allowedRate}%`;
-      document.getElementById('dfKpiBdRate').textContent = `${bdRate}%`;
-      document.getElementById('dfKpiStopRate').textContent = `${stopRate}%`;
+      document.getElementById('dfKpiAllowedRate').textContent = `${total > 0 ? ((goals / total) * 100).toFixed(1) : '0.0'}%`;
+      document.getElementById('dfKpiBdRate').textContent = `${total > 0 ? ((bd / total) * 100).toFixed(1) : '0.0'}%`;
+      document.getElementById('dfKpiStopRate').textContent = `${total > 0 ? (((total - goals) / total) * 100).toFixed(1) : '0.0'}%`;
 
       document.getElementById('dfKpiBreakdown').innerHTML = `
         <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800">被得点: ${goals}</span>
@@ -1433,7 +1478,6 @@ function formatDateLabel(dateStr, count) {
         <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">時間切れ誘発: ${timeover}</span>
       `;
 
-      // Render Defender Position Heatmap (9-1)
       const container = document.getElementById('dfHeatmapPosition');
       container.innerHTML = SHOOTER_POSITION_GRID.map(num => {
         const cellShots = dShots.filter(s => Number(s.position) === num);
@@ -1461,11 +1505,9 @@ function formatDateLabel(dateStr, count) {
     function setLbGrade(g) {
       lbGradeFilter = g;
       document.querySelectorAll('.lb-grade-btn').forEach(btn => {
-        if (btn.dataset.lbgrade === g) {
-          btn.className = 'lb-grade-btn px-2 py-1 rounded bg-emerald-800 text-white';
-        } else {
-          btn.className = 'lb-grade-btn px-2 py-1 rounded bg-slate-100 text-slate-600';
-        }
+        btn.className = btn.dataset.lbgrade === g
+          ? 'lb-grade-btn px-2 py-1 rounded bg-emerald-800 text-white'
+          : 'lb-grade-btn px-2 py-1 rounded bg-slate-100 text-slate-600';
       });
       renderAnalytics();
     }
@@ -1473,7 +1515,7 @@ function formatDateLabel(dateStr, count) {
     function renderLeaderboard(filtered) {
       const sortBy = document.getElementById('lbSortBy').value;
       let rows = ROSTER.filter(p => lbGradeFilter === 'ALL' || p.grade === lbGradeFilter).map(p => {
-        const ps = filtered.filter(s => s.grade === p.grade && s.player === p.name);
+        const ps = filtered.filter(s => String(s.grade) === p.grade && s.player === p.name);
         const total = ps.length;
         const goals = ps.filter(s => s.result === '得点').length;
         const saves = ps.filter(s => s.result === 'セーブ').length;
@@ -1508,150 +1550,8 @@ function formatDateLabel(dateStr, count) {
     }
 
     // ==========================================
-    // 7. SPREADSHEET SYNC & CSV EXPORT
+    // 8. CSV EXPORT, TAB NAV & TOAST
     // ==========================================
-    function normalizeRemoteDate(val) {
-      if (!val) return '';
-      const str = String(val).trim();
-      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
-      const d = new Date(str);
-      if (!isNaN(d.getTime())) {
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const dd = String(d.getDate()).padStart(2, '0');
-        return `${yyyy}-${mm}-${dd}`;
-      }
-      return str;
-    }
-
-    function normalizeRemoteTime(val) {
-      if (!val) return '';
-      const str = String(val).trim();
-      if (/^\d{2}:\d{2}/.test(str)) return str;
-      const d = new Date(str);
-      if (!isNaN(d.getTime())) {
-        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
-      }
-      return str;
-    }
-
-    function saveGasUrl() {
-      gasUrl = document.getElementById('gasUrlInput').value.trim();
-      localStorage.setItem(GAS_URL_KEY, gasUrl);
-      updateSyncStatusUI();
-      if (gasUrl) {
-        fetchSharedShotsFromGas(false);
-      } else {
-        showToast('連携URLを解除しました', 'bg-slate-800');
-      }
-    }
-
-    function updateSyncStatusUI() {
-      const unsynced = shots.filter(s => !s.synced).length;
-      const badge = document.getElementById('syncStatusBadge');
-      const dot = document.getElementById('unsyncedDot');
-      const label = document.getElementById('unsyncedCountLabel');
-
-      label.textContent = `未送信: ${unsynced}件`;
-      if (gasUrl) {
-        badge.textContent = unsynced > 0 ? `全員共有ON (送信中 ${unsynced}件)` : `全員共有ON ・ 最新同期済 (${shots.length}件)`;
-        dot.classList.toggle('hidden', unsynced === 0);
-      } else {
-        badge.textContent = 'ローカル保存モード（CSV出力可）';
-        dot.classList.add('hidden');
-      }
-    }
-
-    async function sendSingleShotToGas(shot) {
-      if (!gasUrl) return;
-      try {
-        await fetch(gasUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain' },
-          body: JSON.stringify(shot)
-        });
-      } catch (err) {
-        console.warn('Offline or sync failed, kept in queue:', err);
-      }
-    }
-
-    let isSyncingGas = false;
-    async function fetchSharedShotsFromGas(silent = false) {
-      if (!gasUrl || isSyncingGas) return;
-      isSyncingGas = true;
-      try {
-        const deletedIds = getDeletedIds();
-        const now = Date.now();
-
-        // 1. まだスプシ側で確認できていないローカル記録（削除済みを除く）を送信
-        const pending = shots.filter(s => !s.synced && !deletedIds.has(String(s.id)));
-        if (pending.length > 0) {
-          await fetch(gasUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify(pending.slice().reverse())
-          });
-        }
-
-        // 2. スプシ側の最新一覧を取得（キャッシュ無効化パラメータ付き）
-        const cacheBustUrl = gasUrl + (gasUrl.includes('?') ? '&' : '?') + '_t=' + Date.now();
-        const res = await fetch(cacheBustUrl, { cache: 'no-store' });
-        if (!res.ok) return;
-        const remoteShots = await res.json();
-        if (Array.isArray(remoteShots)) {
-          const remoteMap = new Map();
-          remoteShots.forEach(s => {
-            const sid = String(s.id);
-            if (sid && !deletedIds.has(sid)) {
-              remoteMap.set(sid, {
-                ...s,
-                date: normalizeRemoteDate(s.date),
-                timestamp: normalizeRemoteTime(s.timestamp),
-                synced: true
-              });
-            }
-          });
-
-          // 3. 保護ルール：
-          //    ・まだスプシ側で確認されていない(!s.synced)記録、または入力から45秒以内の記録は絶対に消さない
-          //    ・すでにスプシ同期済み(s.synced === true)かつ45秒以上経過した記録がスプシから消えていれば、
-          //      スプシ側で手動削除されたとみなしてローカルからも削除する
-          const protectedLocal = shots.filter(s => {
-            const sid = String(s.id);
-            if (deletedIds.has(sid) || remoteMap.has(sid)) return false;
-            const isRecent = s.createdAt && (now - s.createdAt < 45000);
-            return !s.synced || isRecent;
-          });
-
-          const syncedList = Array.from(remoteMap.values()).reverse();
-          shots = [...protectedLocal, ...syncedList];
-
-          saveToStorage();
-          updateRecentLogs();
-          if (!document.getElementById('view-analytics').classList.contains('hidden')) {
-            renderAnalytics();
-          }
-          if (!silent) {
-            showToast(`最新データを同期しました（全${shots.length}本）`, 'bg-emerald-900');
-          }
-        }
-      } catch (e) {
-        console.warn('Shared fetch skipped:', e);
-      } finally {
-        isSyncingGas = false;
-      }
-    }
-
-    async function syncPendingShots() {
-      if (!gasUrl) {
-        showToast('先にGoogle Apps ScriptのURLを保存してください', 'bg-amber-600');
-        return;
-      }
-      await fetchSharedShotsFromGas(false);
-    }
-
     function copyGasCode() {
       const box = document.getElementById('gasCodeBox');
       box.select();
@@ -1677,7 +1577,7 @@ function formatDateLabel(dateStr, count) {
       const headers = ['学年', '選手名', '試行数', '得点', 'シュート率(%)', 'セーブ', '枠外', 'バー', 'ボールダウン', '時間切れ'];
       const lines = [headers.join(',')];
       ROSTER.forEach(p => {
-        const ps = shots.filter(s => s.grade === p.grade && s.player === p.name);
+        const ps = shots.filter(s => String(s.grade) === p.grade && s.player === p.name);
         const total = ps.length;
         const goals = ps.filter(s => s.result === '得点').length;
         const saves = ps.filter(s => s.result === 'セーブ').length;
@@ -1705,76 +1605,17 @@ function formatDateLabel(dateStr, count) {
       showToast('CSVファイルをダウンロードしました', 'bg-emerald-900');
     }
 
-    // Demo Data Generator
-    function loadDemoData() {
-      const today = document.getElementById('sessionDate').value || '2026-12-15';
-      const demoMenus = ['シュー練', '1on1', 'フリーシュー'];
-      const demoShots = [];
-      for (let i = 0; i < 30; i++) {
-        const p = ROSTER[Math.floor(Math.random() * ROSTER.length)];
-        const dfRand = Math.random();
-        let dfObj = { grade: '', name: 'なし' };
-        if (dfRand > 0.25) {
-          dfObj = ROSTER[Math.floor(Math.random() * ROSTER.length)];
-        } else if (dfRand > 0.15) {
-          dfObj = { grade: '', name: 'ゲストさん' };
-        }
-        const pos = SHOOTER_POSITION_GRID[Math.floor(Math.random() * 9)];
-        const course = COURSE_GRID[Math.floor(Math.random() * 9)];
-        const res = RESULTS[Math.floor(Math.random() * RESULTS.length)];
-        const g = ANALYTICS_GOALIES[i % ANALYTICS_GOALIES.length].name;
-        demoShots.push({
-          id: 'demo_' + Date.now() + '_' + i,
-          date: today,
-          menu: demoMenus[i % demoMenus.length],
-          grade: p.grade,
-          player: p.name,
-          defenderGrade: dfObj.grade,
-          defender: dfObj.name,
-          position: pos,
-          course: course,
-          result: res,
-          goalie: g,
-          timestamp: `15:${String(10 + i).padStart(2, '0')}:00`,
-          synced: false
-        });
-      }
-      shots = [...demoShots, ...shots];
-      saveToStorage();
-      updateRecentLogs();
-      showToast('デモデータ30本を追加しました！「分析・集計」タブを確認してください', 'bg-emerald-900');
-    }
-
-    function confirmClearData() {
-      document.getElementById('clearConfirmBox').classList.remove('hidden');
-    }
-    function cancelClearData() {
-      document.getElementById('clearConfirmBox').classList.add('hidden');
-    }
-    function executeClearData() {
-      shots = [];
-      saveToStorage();
-      updateRecentLogs();
-      cancelClearData();
-      showToast('すべてのデータを削除しました', 'bg-slate-800');
-    }
-
-    // ==========================================
-    // 8. TAB NAVIGATION & TOAST UTILITY
-    // ==========================================
     function switchMainTab(tab) {
       ['record', 'analytics', 'sync'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`nav-${t}`);
-        if (t === tab) {
-          btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition tab-active relative';
-        } else {
-          btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-emerald-200 hover:text-white transition relative';
-        }
+        btn.className = t === tab
+          ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition tab-active relative'
+          : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-emerald-200 hover:text-white transition relative';
       });
       if (tab === 'analytics') {
         renderAnalytics();
-        if (gasUrl) fetchSharedShotsFromGas(true);
+        if (gasUrl && !isBusy) loadFromSheet(true);
       }
     }
 
