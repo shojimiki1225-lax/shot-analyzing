@@ -777,36 +777,71 @@ function doPost(e) {
     }
 
     // ==========================================
-    // 4. SPREADSHEET DIRECT READ / WRITE (SINGLE SOURCE)
+    // 4. SPREADSHEET DIRECT READ / WRITE (GENERATION-SAFE)
     // ==========================================
+    let fetchSeq = 0; // 通信世代番号（古いGET応答による上書きを完全防止）
+    const inFlightShots = new Map(); // id -> shotRecord（スプシ反映確認前の送信中データ）
+    const inFlightDeletes = new Set(); // id（スプシ削除確認前の削除中ID）
+
+    function rebuildShotsFromSheetRows(sheetRows) {
+      const sheetIds = new Set();
+      const confirmedFromSheet = [];
+
+      sheetRows.forEach(r => {
+        if (!r || !r.id) return;
+        const sid = String(r.id);
+        if (inFlightDeletes.has(sid)) return; // 削除処理中の行は復活させない
+        sheetIds.add(sid);
+        if (inFlightShots.has(sid)) {
+          inFlightShots.delete(sid); // スプシに載ったことを確認できたので送信中リストから解除
+        }
+        confirmedFromSheet.push({
+          ...r,
+          id: sid,
+          date: normalizeDate(r.date),
+          timestamp: normalizeTime(r.timestamp)
+        });
+      });
+
+      // スプシ側で既に消えているIDは inFlightDeletes からも掃除
+      for (const delId of Array.from(inFlightDeletes)) {
+        if (!sheetRows.some(r => r && String(r.id) === delId)) {
+          inFlightDeletes.delete(delId);
+        }
+      }
+
+      // まだスプシのGET応答に現れていない「送信中データ」を先頭に保持し続ける
+      const pendingTop = Array.from(inFlightShots.values()).reverse();
+      shots = [...pendingTop, ...confirmedFromSheet.reverse()];
+    }
+
     async function loadFromSheet(silent = false) {
       if (!gasUrl) return;
+      const mySeq = ++fetchSeq; // この読み込みの世代番号を発行
       const badge = document.getElementById('syncStatusBadge');
       try {
         const url = gasUrl + (gasUrl.includes('?') ? '&' : '?') + '_t=' + Date.now();
         const res = await fetch(url, { cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const rows = await res.json();
-        if (Array.isArray(rows)) {
-          shots = rows
-            .filter(r => r && r.id)
-            .map(r => ({
-              ...r,
-              id: String(r.id),
-              date: normalizeDate(r.date),
-              timestamp: normalizeTime(r.timestamp)
-            }))
-            .reverse(); // 最新が先頭
 
+        // このGETを開始した後に新しい記録・削除・別のGETが走っていたら古い結果は破棄
+        if (mySeq !== fetchSeq) return;
+
+        if (Array.isArray(rows)) {
+          rebuildShotsFromSheetRows(rows);
           updateRecentLogs();
           if (!document.getElementById('view-analytics').classList.contains('hidden')) {
             renderAnalytics();
           }
-          badge.textContent = `スプシ同期済（全${shots.length}本）`;
+          badge.textContent = inFlightShots.size > 0
+            ? `スプシ反映中... (全${shots.length}本)`
+            : `スプシ同期済（全${shots.length}本）`;
           if (!silent) showToast(`最新データを読み込みました（全${shots.length}本）`, 'bg-emerald-900');
         }
       } catch (e) {
-        badge.textContent = '通信エラー（再試行中...）';
+        if (mySeq !== fetchSeq) return;
+        badge.textContent = '通信再試行中...';
         if (!silent) showToast('スプレッドシートとの通信に失敗しました', 'bg-rose-700');
       }
     }
@@ -816,27 +851,25 @@ function doPost(e) {
         showToast('スプレッドシートURLが未設定です', 'bg-amber-600');
         return false;
       }
+      fetchSeq++; // 進行中の古いGETをすべて無効化
       isBusy = true;
       const badge = document.getElementById('syncStatusBadge');
       badge.textContent = 'スプレッドシートへ反映中...';
       try {
-        // Content-Type: text/plain を使うことでCORSプリフライトを回避しつつGASの完了応答を受け取る
-        const res = await fetch(gasUrl, {
+        await fetch(gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain' },
           body: JSON.stringify(payload)
         });
-        // 応答を受け取った直後にスプレッドシートの最新一覧を取得して画面を確定させる
-        await loadFromSheet(true);
-        return true;
       } catch (e) {
-        // 一部ブラウザ環境でリダイレクト後にCORS例外が出た場合でもPOST自体は完了しているため少し待って再取得
-        await new Promise(r => setTimeout(r, 800));
-        await loadFromSheet(true);
-        return true;
+        // GASリダイレクト時のブラウザ仕様で例外が出てもPOST自体は到達している
       } finally {
         isBusy = false;
       }
+      // GASのLockService＋シート書き込み完了を確実に待ってから最新一覧を再取得
+      await new Promise(r => setTimeout(r, 1500));
+      await loadFromSheet(true);
+      return true;
     }
 
     function saveGasUrl() {
@@ -846,6 +879,8 @@ function doPost(e) {
         loadFromSheet(false);
       } else {
         shots = [];
+        inFlightShots.clear();
+        inFlightDeletes.clear();
         updateRecentLogs();
         document.getElementById('syncStatusBadge').textContent = 'URL未設定';
         showToast('連携URLを解除しました', 'bg-slate-800');
@@ -860,7 +895,6 @@ function doPost(e) {
     // 5. RECORDING & DELETION ACTIONS
     // ==========================================
     async function recordShot(result) {
-      if (isBusy) return;
       if (!selectedPlayer) {
         showToast('先にSTEP 1でシューターを選択してください', 'bg-amber-600');
         return;
@@ -884,7 +918,9 @@ function doPost(e) {
         timestamp: timeStr
       };
 
-      // 画面にも即座に仮表示して操作感を維持
+      // 送信中リストへ登録＆通信世代を進めて古いGETの上書きをブロック
+      fetchSeq++;
+      inFlightShots.set(String(shotRecord.id), shotRecord);
       shots.unshift(shotRecord);
       updateRecentLogs();
 
@@ -903,29 +939,36 @@ function doPost(e) {
       }
       renderPositionAndCourseGrids();
 
-      // スプレッドシートへ書き込み＆最新確定
+      // スプレッドシートへ書き込み＆確定同期
       await postToSheet(shotRecord);
     }
 
     async function undoLastShot() {
-      if (isBusy || shots.length === 0) return;
+      if (shots.length === 0) return;
       const target = shots[0];
+      const targetId = String(target.id);
+      fetchSeq++;
+      inFlightShots.delete(targetId);
+      inFlightDeletes.add(targetId);
       shots.shift();
       updateRecentLogs();
       showToast(`削除中: ${target.grade} ${target.player} (${target.result})`, 'bg-slate-800');
-      await postToSheet({ action: 'delete', id: String(target.id) });
+      await postToSheet({ action: 'delete', id: targetId });
       showToast('スプレッドシートから削除しました', 'bg-slate-800');
     }
 
     async function deleteShotById(id) {
-      if (isBusy) return;
-      shots = shots.filter(s => String(s.id) !== String(id));
+      const targetId = String(id);
+      fetchSeq++;
+      inFlightShots.delete(targetId);
+      inFlightDeletes.add(targetId);
+      shots = shots.filter(s => String(s.id) !== targetId);
       updateRecentLogs();
       if (!document.getElementById('view-analytics').classList.contains('hidden')) {
         renderAnalytics();
       }
       showToast('削除中...', 'bg-slate-800');
-      await postToSheet({ action: 'delete', id: String(id) });
+      await postToSheet({ action: 'delete', id: targetId });
       showToast('スプレッドシートから削除しました', 'bg-slate-800');
     }
 
