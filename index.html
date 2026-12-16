@@ -466,25 +466,20 @@ input[type="date"], select {
       </div>
 
       <!-- SUB-VIEW D: TEAM LEADERBOARD -->
- <div class="p-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+      <div id="analytics-leaderboard" class="hidden space-y-2">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="p-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-1 text-[11px] font-bold shrink-0" id="lbGradeFilter">
               <button onclick="setLbGrade('ALL')" data-lbgrade="ALL" class="lb-grade-btn px-2.5 py-1 rounded bg-emerald-800 text-white">全員</button>
               <button onclick="setLbGrade('24')" data-lbgrade="24" class="lb-grade-btn px-2.5 py-1 rounded bg-slate-100 text-slate-600">24</button>
               <button onclick="setLbGrade('25')" data-lbgrade="25" class="lb-grade-btn px-2.5 py-1 rounded bg-slate-100 text-slate-600">25</button>
               <button onclick="setLbGrade('26')" data-lbgrade="26" class="lb-grade-btn px-2.5 py-1 rounded bg-slate-100 text-slate-600">26</button>
             </div>
-            <select id="lbSortBy" onchange="renderAnalytics()" class="text-xs font-bold bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 ml-auto">
+            <select id="lbSortBy" onchange="renderAnalytics()" class="text-xs font-bold bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 ml-auto" style="width: auto !important;">
               <option value="shots">並び替え：試行数順</option>
               <option value="goals">並び替え：得点数順</option>
               <option value="rate">並び替え：シュート率順</option>
               <option value="grade">並び替え：学年・名簿順</option>
-            </select>
-          </div>
-            <select id="lbSortBy" onchange="renderAnalytics()" class="text-[11px] font-bold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
-              <option value="shots">試行数順</option>
-              <option value="goals">得点数順</option>
-              <option value="rate">シュート率順</option>
-              <option value="grade">学年・名簿順</option>
             </select>
           </div>
           <div class="overflow-x-auto">
@@ -724,7 +719,13 @@ function doPost(e) {
     function loadFromStorage() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('hokudai_lax_shots_27_v1');
-        if (saved) shots = JSON.parse(saved);
+        if (saved) {
+          shots = JSON.parse(saved).map(s => ({
+            ...s,
+            date: normalizeRemoteDate(s.date),
+            timestamp: normalizeRemoteTime(s.timestamp)
+          }));
+        }
         const savedMenus = localStorage.getItem(MENUS_STORAGE_KEY);
         if (savedMenus) {
           const parsedMenus = JSON.parse(savedMenus);
@@ -1479,9 +1480,34 @@ function formatDateLabel(dateStr, count) {
       `).join('');
     }
 
-// ==========================================
+    // ==========================================
     // 7. SPREADSHEET SYNC & CSV EXPORT
     // ==========================================
+    function normalizeRemoteDate(val) {
+      if (!val) return '';
+      const str = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+      return str;
+    }
+
+    function normalizeRemoteTime(val) {
+      if (!val) return '';
+      const str = String(val).trim();
+      if (/^\d{2}:\d{2}/.test(str)) return str;
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+      }
+      return str;
+    }
+
     function saveGasUrl() {
       gasUrl = document.getElementById('gasUrlInput').value.trim();
       localStorage.setItem(GAS_URL_KEY, gasUrl);
@@ -1501,7 +1527,7 @@ function formatDateLabel(dateStr, count) {
 
       label.textContent = `未送信: ${unsynced}件`;
       if (gasUrl) {
-        badge.textContent = unsynced > 0 ? `全員共有ON (送信待ち ${unsynced}件)` : `全員共有ON ・ 最新同期済 (${shots.length}件)`;
+        badge.textContent = unsynced > 0 ? `全員共有ON (送信中 ${unsynced}件)` : `全員共有ON ・ 最新同期済 (${shots.length}件)`;
         dot.classList.toggle('hidden', unsynced === 0);
       } else {
         badge.textContent = 'ローカル保存モード（CSV出力可）';
@@ -1518,8 +1544,6 @@ function formatDateLabel(dateStr, count) {
           headers: { 'Content-Type': 'text/plain' },
           body: JSON.stringify(shot)
         });
-        shot.synced = true;
-        saveToStorage();
       } catch (err) {
         console.warn('Offline or sync failed, kept in queue:', err);
       }
@@ -1530,7 +1554,7 @@ function formatDateLabel(dateStr, count) {
       try {
         const deletedIds = getDeletedIds();
 
-        // 1. まだスプシへ送信できていないローカル記録（削除済みを除く）だけを送信
+        // 1. まだスプシ側で確認できていないローカル記録（削除済みを除く）を送信
         const pending = shots.filter(s => !s.synced && !deletedIds.has(String(s.id)));
         if (pending.length > 0) {
           await fetch(gasUrl, {
@@ -1539,32 +1563,35 @@ function formatDateLabel(dateStr, count) {
             headers: { 'Content-Type': 'text/plain' },
             body: JSON.stringify(pending.slice().reverse())
           });
-          pending.forEach(s => { s.synced = true; });
         }
 
-        // 2. スプシ側の最新一覧を取得して反映（スプシで消された行はローカルからも消す）
+        // 2. スプシ側の最新一覧を取得
         const res = await fetch(gasUrl);
         if (!res.ok) return;
         const remoteShots = await res.json();
         if (Array.isArray(remoteShots)) {
-          const map = new Map();
-          // スプシにある有効データ（削除済みブラックリスト以外）を正とする
+          const remoteMap = new Map();
           remoteShots.forEach(s => {
             const sid = String(s.id);
             if (sid && !deletedIds.has(sid)) {
-              map.set(sid, { ...s, synced: true });
-            }
-          });
-          // まだ送信完了していない未同期ローカルデータだけ追加
-          shots.forEach(s => {
-            const sid = String(s.id);
-            if (!s.synced && !deletedIds.has(sid) && !map.has(sid)) {
-              map.set(sid, s);
+              remoteMap.set(sid, {
+                ...s,
+                date: normalizeRemoteDate(s.date),
+                timestamp: normalizeRemoteTime(s.timestamp),
+                synced: true
+              });
             }
           });
 
-          // 新しい順（配列の末尾が最新なのでreverse）に並べて保存
-          shots = Array.from(map.values()).reverse();
+          // 3. まだスプシ反映待ちのローカル記録（!s.synced）を先頭（最新側）に保持して消滅を防止
+          const stillPendingLocal = shots.filter(s => {
+            const sid = String(s.id);
+            return !s.synced && !deletedIds.has(sid) && !remoteMap.has(sid);
+          });
+
+          const syncedList = Array.from(remoteMap.values()).reverse();
+          shots = [...stillPendingLocal, ...syncedList];
+
           saveToStorage();
           updateRecentLogs();
           if (!document.getElementById('view-analytics').classList.contains('hidden')) {
